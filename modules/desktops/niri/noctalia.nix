@@ -39,7 +39,7 @@ in {
       (plain "Mod+P"           (ipc "panel-toggle" "control-center"))
       (plain "Mod+Alt+S"       (ipc "settings-toggle"))
       (plain "Alt+Tab"         (ipc "window-switcher" "hold"))
-      (plain "Mod+S"           (ipc "screenshot-fullscreen"))
+      (plain "Mod+Alt+S"       (ipc "screenshot-fullscreen"))
       (plain "Mod+Shift+S"     (ipc "annotate"))
       (plain "Mod+Shift+I"     (ipc "session" "lock"))
       (plain "Mod+Alt+I"       (ipc "session" "lock-and-suspend"))
