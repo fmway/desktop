@@ -66,7 +66,7 @@ in {
             patches = o.patches or [] ++ [
               ../../../patches/niri/cursor-zoom.patch
             ];
-            cargoHash = "sha256-rLVTigIUf8rxn25bVdjVyOqPPjBq8KpKINoXQ/gFYxI=";
+            cargoHash = "sha256-/ZgyI0qVnU6BwN8sSychs7Asuj3gg/KqETu2bqFKZLc=";
           });
         })
       ];

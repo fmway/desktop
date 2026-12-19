@@ -25,7 +25,7 @@
   },
   "niri": {
     "url": "https://codeload.github.com/niri-wm/niri/tar.gz/refs/heads/main",
-    "hash": "sha256-Olv3oXpH+E2AicKSb0Ggem1AW5hDEJEt7J/HDu1IGgk=",
+    "hash": "sha256-mxEbvDM71YkPCQGufO6RPLfsL7vFPCm5AKk9u2aEMTM=",
     "mainUrl": "https://github.com/niri-wm/niri/archive/main.tar.gz",
     "type": "tarball"
   },
@@ -37,7 +37,7 @@
   },
   "waydroid-script": {
     "url": "https://codeload.github.com/casualsnek/waydroid_script/tar.gz/refs/heads/main",
-    "hash": "sha256-UBbnYhiRCf4sMwpEDMlpJuTEsN66B2hZ8BPz6cCGXAc=",
+    "hash": "sha256-J6IMebq5WLRXHi9zV7wWX91JQkVVKevE1NfRm84Iids=",
     "mainUrl": "https://github.com/casualsnek/waydroid_script/archive/main.tar.gz",
     "type": "tarball"
   }

@@ -33,10 +33,10 @@ index f62dab3b..ef10f73f 100644
  
  <sup>Since: 0.1.5</sup>
 diff --git a/docs/wiki/Configuration:-Miscellaneous.md b/docs/wiki/Configuration:-Miscellaneous.md
-index 6ed2b9be..8268e620 100644
+index 6ed2b9be..d5b2018f 100644
 --- a/docs/wiki/Configuration:-Miscellaneous.md
 +++ b/docs/wiki/Configuration:-Miscellaneous.md
-@@ -248,6 +248,57 @@ overview {
+@@ -248,6 +248,67 @@ overview {
  }
  ```
  
@@ -51,6 +51,14 @@ index 6ed2b9be..8268e620 100644
 +    zoom-speed 0.25
 +    zoom-modifier "mod"
 +    // hide-mouse
++}
++```
++
++To toggle the magnifier from a key bind instead, use the `toggle-magnifier` action:
++
++```kdl
++binds {
++    Mod+M { toggle-magnifier; }
 +}
 +```
 +
@@ -73,6 +81,8 @@ index 6ed2b9be..8268e620 100644
 +Controls which modifier, if any, you need to hold to zoom by scrolling — either with the mouse wheel or by two-finger scrolling on a touchpad. Scrolling like this turns the magnifier on if it isn't already.
 +
 +Set to `"mod"` (the default) to require holding the [`Mod` key](./Configuration:-Key-Bindings.md#overview) while scrolling, `"mod-ctrl"` to require Mod and Ctrl together, or `"none"` for plain scroll (no modifier) to zoom.
++
++With `"none"`, plain scroll only zooms while the magnifier is already open; otherwise it scrolls normally.
 +
 +```kdl
 +magnifier {
@@ -177,10 +187,10 @@ index d54f3797..0b949e1c 100644
  where
      S: knuffel::traits::ErrorSpan,
 diff --git a/niri-config/src/binds.rs b/niri-config/src/binds.rs
-index e4701e52..72365971 100644
+index bead904d..a0e87dfe 100644
 --- a/niri-config/src/binds.rs
 +++ b/niri-config/src/binds.rs
-@@ -517,6 +517,7 @@ pub enum Action {
+@@ -550,6 +550,7 @@ pub enum Action {
      ToggleOverview,
      OpenOverview,
      CloseOverview,
@@ -188,7 +198,7 @@ index e4701e52..72365971 100644
      #[knuffel(skip)]
      ToggleWindowUrgent(u64),
      #[knuffel(skip)]
-@@ -890,6 +891,7 @@ impl From<niri_ipc::Action> for Action {
+@@ -968,6 +969,7 @@ impl From<niri_ipc::Action> for Action {
              niri_ipc::Action::ToggleOverview {} => Self::ToggleOverview,
              niri_ipc::Action::OpenOverview {} => Self::OpenOverview,
              niri_ipc::Action::CloseOverview {} => Self::CloseOverview,
@@ -197,7 +207,7 @@ index e4701e52..72365971 100644
              niri_ipc::Action::SetWindowUrgent { id } => Self::SetWindowUrgent(id),
              niri_ipc::Action::UnsetWindowUrgent { id } => Self::UnsetWindowUrgent(id),
 diff --git a/niri-config/src/lib.rs b/niri-config/src/lib.rs
-index fad654b3..dc144b33 100644
+index 9f4933ce..5c579977 100644
 --- a/niri-config/src/lib.rs
 +++ b/niri-config/src/lib.rs
 @@ -83,6 +83,7 @@ pub struct Config {
@@ -216,7 +226,7 @@ index fad654b3..dc144b33 100644
                  "xwayland-satellite" => m_merge!(xwayland_satellite),
                  "switch-events" => m_merge!(switch_events),
                  "debug" => m_merge!(debug),
-@@ -2158,6 +2160,18 @@ mod tests {
+@@ -2162,6 +2164,18 @@ mod tests {
                          ),
                      },
                  ),
@@ -235,7 +245,7 @@ index fad654b3..dc144b33 100644
              },
              blur: Blur {
                  off: false,
-@@ -2213,6 +2227,13 @@ mod tests {
+@@ -2217,6 +2231,13 @@ mod tests {
                      },
                  },
              },
@@ -314,10 +324,10 @@ index 66a200ca..2ea0e6a3 100644
  pub struct Environment(#[knuffel(children)] pub Vec<EnvironmentVariable>);
  
 diff --git a/niri-ipc/src/lib.rs b/niri-ipc/src/lib.rs
-index 545c365d..61404a22 100644
+index b46e2836..c0b3d970 100644
 --- a/niri-ipc/src/lib.rs
 +++ b/niri-ipc/src/lib.rs
-@@ -1005,6 +1005,8 @@ pub enum Action {
+@@ -1205,6 +1205,8 @@ pub enum Action {
      OpenOverview {},
      /// Close the Overview.
      CloseOverview {},
@@ -327,21 +337,21 @@ index 545c365d..61404a22 100644
      ToggleWindowUrgent {
          /// Id of the window to toggle urgent.
 diff --git a/src/input/mod.rs b/src/input/mod.rs
-index 93c9e72f..ce06f072 100644
+index f7660b68..ea5e96ed 100644
 --- a/src/input/mod.rs
 +++ b/src/input/mod.rs
 @@ -7,8 +7,8 @@ use calloop::timer::{TimeoutAction, Timer};
  use calloop::RegistrationToken;
  use input::event::gesture::GestureEventCoordinates as _;
  use niri_config::{
--    Action, Bind, Binds, BoundAction, Config, Key, ModKey, Modifiers, MruDirection, SwitchBinds,
--    Trigger,
+-    Action, Bind, Binds, BoundAction, Config, Key, ModKey, Modifiers, MruDirection, MruFilter,
+-    MruScope, SwitchBinds, Trigger, WorkspaceReference,
 +    Action, Bind, Binds, BoundAction, Config, Key, MagnifierZoomModifier, ModKey, Modifiers,
-+    MruDirection, SwitchBinds, Trigger,
++    MruDirection, MruFilter, MruScope, SwitchBinds, Trigger, WorkspaceReference,
  };
  use niri_ipc::LayoutSwitchTarget;
  use smithay::backend::input::{
-@@ -2601,6 +2601,11 @@ impl State {
+@@ -2783,6 +2783,11 @@ impl State {
                      self.niri.queue_redraw_all();
                  }
              }
@@ -353,7 +363,7 @@ index 93c9e72f..ce06f072 100644
              Action::ToggleWindowUrgent(id) => {
                  let window = self
                      .niri
-@@ -3516,12 +3521,20 @@ impl State {
+@@ -3840,12 +3845,22 @@ impl State {
  
          let is_mru_open = self.niri.window_mru_ui.is_open();
  
@@ -364,7 +374,9 @@ index 93c9e72f..ce06f072 100644
 +            MagnifierZoomModifier::ModCtrl => {
 +                modifiers == mod_key.to_modifiers() | Modifiers::CTRL
 +            }
-+            MagnifierZoomModifier::None => modifiers.is_empty(),
++            // With no modifier required, only zoom while the magnifier is already open;
++            // otherwise plain scroll must keep going where it normally would.
++            MagnifierZoomModifier::None => modifiers.is_empty() && self.niri.magnifier_active,
 +        };
 +
          // Handle wheel scroll bindings.
@@ -376,15 +388,7 @@ index 93c9e72f..ce06f072 100644
              let use_builtin_bindings = should_handle_in_overview || is_mru_open;
  
              if use_builtin_bindings
-@@ -3591,6 +3604,7 @@ impl State {
-                     .niri
-                     .mods_with_vertical_wheel_binds
-                     .contains(&modifiers)
-+                || is_magnifier_zoom_scroll
-             {
-                 let vertical = vertical_amount_v120.unwrap_or(0.);
-                 let ticks = self.niri.vertical_wheel_tracker.accumulate(vertical);
-@@ -3652,6 +3666,19 @@ impl State {
+@@ -3976,6 +3991,19 @@ impl State {
                              hotkey_overlay_title: None,
                          });
                          (bind_up, bind_down)
@@ -404,7 +408,7 @@ index 93c9e72f..ce06f072 100644
                      } else {
                          (
                              self.find_pointer_bind(mod_key, Trigger::WheelScrollUp, mods),
-@@ -3682,9 +3709,6 @@ impl State {
+@@ -4006,9 +4034,6 @@ impl State {
          }
          // Handle touchpad and continuous scroll bindings.
          else if source == AxisSource::Finger || source == AxisSource::Continuous {
@@ -414,21 +418,44 @@ index 93c9e72f..ce06f072 100644
              let horizontal = event.amount(Axis::Horizontal).unwrap_or(0.);
              let vertical = event.amount(Axis::Vertical).unwrap_or(0.);
  
-@@ -3783,7 +3807,10 @@ impl State {
+@@ -4107,11 +4132,14 @@ impl State {
                  }
              }
  
 -            if is_mru_open || self.niri.mods_with_finger_scroll_binds.contains(&modifiers) {
-+            if is_mru_open
-+                || self.niri.mods_with_finger_scroll_binds.contains(&modifiers)
-+                || is_magnifier_zoom_scroll
-+            {
-                 let ticks = self
-                     .niri
-                     .horizontal_finger_scroll_tracker
-@@ -3811,10 +3838,23 @@ impl State {
-                     .vertical_finger_scroll_tracker
-                     .accumulate(vertical);
+-                let ticks = self
+-                    .niri
+-                    .horizontal_finger_scroll_tracker
+-                    .accumulate(horizontal);
++            let handle_finger_scroll =
++                is_mru_open || self.niri.mods_with_finger_scroll_binds.contains(&modifiers);
++
++            let ticks = self
++                .niri
++                .horizontal_finger_scroll_tracker
++                .accumulate(horizontal);
++            if handle_finger_scroll {
+                 if ticks != 0 {
+                     let (bind_left, bind_right) = (
+                         self.find_pointer_bind(mod_key, Trigger::TouchpadScrollLeft, mods),
+@@ -4129,16 +4157,36 @@ impl State {
+                         }
+                     }
+                 }
++                horizontal_amount = 0.0;
++            } else {
++                self.niri.horizontal_finger_scroll_tracker.reset();
++            }
+ 
+-                let ticks = self
+-                    .niri
+-                    .vertical_finger_scroll_tracker
+-                    .accumulate(vertical);
++            let ticks = self
++                .niri
++                .vertical_finger_scroll_tracker
++                .accumulate(vertical);
++            if handle_finger_scroll || is_magnifier_zoom_scroll {
                  if ticks != 0 {
 -                    let (bind_up, bind_down) = (
 -                        self.find_pointer_bind(mod_key, Trigger::TouchpadScrollUp, mods),
@@ -440,8 +467,10 @@ index 93c9e72f..ce06f072 100644
 +                        // system. Also activates the magnifier on first use.
 +                        self.niri.magnifier_active = true;
 +                        let zoom_speed = self.niri.config.borrow().magnifier.zoom_speed;
++                        // A touchpad tick is 10px of scroll, while a wheel tick is a full
++                        // notch (120 units), so scale down to keep the zoom rate comparable.
 +                        let target =
-+                            self.niri.magnifier_zoom_target - ticks as f64 * zoom_speed;
++                            self.niri.magnifier_zoom_target - ticks as f64 * zoom_speed * 0.25;
 +                        self.niri.set_magnifier_zoom_target(target);
 +                        self.niri.queue_redraw_all();
 +                        (None, None)
@@ -454,11 +483,29 @@ index 93c9e72f..ce06f072 100644
  
                      if let Some(down) = bind_down {
                          for _ in 0..ticks {
+@@ -4151,12 +4199,14 @@ impl State {
+                         }
+                     }
+                 }
+-
+-                return;
++                vertical_amount = 0.0;
+             } else {
+-                self.niri.horizontal_finger_scroll_tracker.reset();
+                 self.niri.vertical_finger_scroll_tracker.reset();
+             }
++
++            if horizontal_amount == 0.0 && vertical_amount == 0.0 {
++                return;
++            }
+         }
+ 
+         self.update_pointer_contents();
 diff --git a/src/niri.rs b/src/niri.rs
-index ce37ae56..57a589d2 100644
+index d89cfd24..3084517a 100644
 --- a/src/niri.rs
 +++ b/src/niri.rs
-@@ -122,7 +122,7 @@ use wayland_server::protocol::wl_output::WlOutput;
+@@ -124,7 +124,7 @@ use wayland_server::protocol::wl_output::WlOutput;
  
  #[cfg(feature = "dbus")]
  use crate::a11y::A11y;
@@ -467,15 +514,15 @@ index ce37ae56..57a589d2 100644
  use crate::backend::tty::SurfaceDmabufFeedback;
  use crate::backend::{Backend, Headless, RenderResult, Tty, Winit};
  use crate::cursor::{CursorManager, CursorTextureCache, RenderCursor, XCursor};
-@@ -168,6 +168,7 @@ use crate::protocols::output_management::OutputManagementManagerState;
- use crate::protocols::screencopy::{Screencopy, ScreencopyManagerState};
+@@ -171,6 +171,7 @@ use crate::protocols::screencopy::{Screencopy, ScreencopyManagerState};
+ use crate::protocols::xx_hotkey::XxHotkeyManagerState;
  use crate::render_helpers::blur::BlurOptions;
  use crate::render_helpers::debug::push_opaque_regions;
-+use crate::render_helpers::magnifier::MagnifierElement;
++use crate::render_helpers::magnifier::{self, MagnifierElement};
  use crate::render_helpers::primary_gpu_texture::PrimaryGpuTextureRenderElement;
  use crate::render_helpers::renderer::NiriRenderer;
  use crate::render_helpers::solid_color::{SolidColorBuffer, SolidColorRenderElement};
-@@ -462,6 +463,13 @@ pub struct Niri {
+@@ -476,6 +477,13 @@ pub struct Niri {
      pub debug_draw_opaque_regions: bool,
      pub debug_draw_damage: bool,
  
@@ -489,7 +536,7 @@ index ce37ae56..57a589d2 100644
      #[cfg(feature = "dbus")]
      pub dbus: Option<crate::dbus::DBusServers>,
      #[cfg(feature = "dbus")]
-@@ -2867,6 +2875,14 @@ impl Niri {
+@@ -3021,6 +3029,14 @@ impl Niri {
              )
              .unwrap();
  
@@ -504,7 +551,7 @@ index ce37ae56..57a589d2 100644
          drop(config_);
          let mut niri = Self {
              config,
-@@ -3012,6 +3028,11 @@ impl Niri {
+@@ -3171,6 +3187,11 @@ impl Niri {
              debug_draw_opaque_regions: false,
              debug_draw_damage: false,
  
@@ -516,7 +563,7 @@ index ce37ae56..57a589d2 100644
              #[cfg(feature = "dbus")]
              dbus: None,
              #[cfg(feature = "dbus")]
-@@ -4110,16 +4131,34 @@ impl Niri {
+@@ -4339,16 +4360,34 @@ impl Niri {
          renderer: &mut R,
          output: &Output,
          push: &mut dyn FnMut(PointerRenderElements<R>),
@@ -555,7 +602,7 @@ index ce37ae56..57a589d2 100644
  
          // Get the render cursor to draw.
          let cursor_scale = output_scale.integer_scale();
-@@ -4522,6 +4561,26 @@ impl Niri {
+@@ -4767,6 +4806,26 @@ impl Niri {
          }
      }
  
@@ -582,7 +629,7 @@ index ce37ae56..57a589d2 100644
      pub fn advance_animations(&mut self) {
          let _span = tracy_client::span!("Niri::advance_animations");
  
-@@ -4531,6 +4590,13 @@ impl Niri {
+@@ -4776,6 +4835,13 @@ impl Niri {
          self.screenshot_ui.advance_animations();
          self.window_mru_ui.advance_animations();
  
@@ -596,7 +643,7 @@ index ce37ae56..57a589d2 100644
          for state in self.output_state.values_mut() {
              if let Some(transition) = &mut state.screen_transition {
                  if transition.is_done() {
-@@ -4681,9 +4747,72 @@ impl Niri {
+@@ -4926,9 +4992,68 @@ impl Niri {
              push
          };
  
@@ -635,22 +682,18 @@ index ce37ae56..57a589d2 100644
 +                // centered on it, then scales that box up to fill `geometry`), so the cursor
 +                // sprite, drawn separately below via `render_pointer_at`, needs the same warp
 +                // applied to its position — otherwise it stays at its real screen location
-+                // while the content it's pointing at moves out from under it. This mirrors
-+                // the crop-rect math in magnifier.rs's capture_framebuffer exactly.
++                // while the content it's pointing at moves out from under it. This uses the
++                // same source-rect math as magnifier.rs's capture_framebuffer.
 +                let dst: Rectangle<i32, Physical> =
 +                    geometry.to_physical_precise_round(output_scale);
 +                let output_size_phys: Size<i32, Physical> =
 +                    output_size.to_physical_precise_round(output_scale);
-+                let src_w = ((dst.size.w as f64) / zoom).round().max(1.) as i32;
-+                let src_h = ((dst.size.h as f64) / zoom).round().max(1.) as i32;
-+                let max_x = (output_size_phys.w - src_w).max(0);
-+                let max_y = (output_size_phys.h - src_h).max(0);
-+                let src_x = (pointer_pos.x - src_w / 2).clamp(0, max_x);
-+                let src_y = (pointer_pos.y - src_h / 2).clamp(0, max_y);
++                let src =
++                    magnifier::magnifier_src_rect(pointer_pos, dst.size, output_size_phys, zoom);
 +                let mapped_x = dst.loc.x as f64
-+                    + (pointer_pos.x - src_x) as f64 / src_w as f64 * dst.size.w as f64;
++                    + (pointer_pos.x - src.loc.x) as f64 / src.size.w as f64 * dst.size.w as f64;
 +                let mapped_y = dst.loc.y as f64
-+                    + (pointer_pos.y - src_y) as f64 / src_h as f64 * dst.size.h as f64;
++                    + (pointer_pos.y - src.loc.y) as f64 / src.size.h as f64 * dst.size.h as f64;
 +                magnifier_pointer_pos = Some(Point::from((
 +                    mapped_x / output_scale.x,
 +                    mapped_y / output_scale.y,
@@ -671,7 +714,7 @@ index ce37ae56..57a589d2 100644
          }
  
          // Next, the screen transition texture.
-@@ -5075,6 +5204,8 @@ impl Niri {
+@@ -5391,6 +5516,8 @@ impl Niri {
              state.unfinished_animations_remain |= self.screenshot_ui.are_animations_ongoing();
              state.unfinished_animations_remain |= self.window_mru_ui.are_animations_ongoing();
              state.unfinished_animations_remain |= state.screen_transition.is_some();
@@ -680,7 +723,7 @@ index ce37ae56..57a589d2 100644
  
              // Also keep redrawing if the current cursor is animated.
              state.unfinished_animations_remain |= self
-@@ -7571,5 +7702,6 @@ niri_render_elements! {
+@@ -8206,5 +8333,6 @@ niri_render_elements! {
          Texture = PrimaryGpuTextureRenderElement,
          // Used for the CPU-rendered panels.
          RelocatedMemoryBuffer = RelocateRenderElement<MemoryRenderBufferRenderElement<R>>,
@@ -689,10 +732,10 @@ index ce37ae56..57a589d2 100644
  }
 diff --git a/src/render_helpers/magnifier.rs b/src/render_helpers/magnifier.rs
 new file mode 100644
-index 00000000..2f8a5854
+index 00000000..8d0d77b7
 --- /dev/null
 +++ b/src/render_helpers/magnifier.rs
-@@ -0,0 +1,294 @@
+@@ -0,0 +1,311 @@
 +use std::cell::RefCell;
 +
 +use smithay::backend::allocator::Fourcc;
@@ -702,7 +745,7 @@ index 00000000..2f8a5854
 +use smithay::backend::renderer::{Frame as _, FrameContext, Offscreen, Texture as _};
 +use smithay::gpu_span_location;
 +use smithay::utils::user_data::UserDataMap;
-+use smithay::utils::{Buffer, Logical, Physical, Point, Rectangle, Scale, Transform};
++use smithay::utils::{Buffer, Logical, Physical, Point, Rectangle, Scale, Size, Transform};
 +
 +use crate::backend::tty::{TtyFrame, TtyRenderer, TtyRendererError};
 +use crate::render_helpers::renderer::AsGlesFrame as _;
@@ -780,6 +823,29 @@ index 00000000..2f8a5854
 +    }
 +}
 +
++/// The framebuffer rectangle the magnifier samples: a box centered on `pointer_pos`, sized
++/// so that scaling it up to `dst_size` gives the requested `zoom` factor, and clamped so it
++/// never reads outside the output.
++///
++/// Shared by [`MagnifierElement::capture_framebuffer`] (what to capture) and the cursor
++/// position warp in `Niri::render` (where the magnified cursor sprite ends up), so the two
++/// can't drift apart.
++pub fn magnifier_src_rect(
++    pointer_pos: Point<i32, Physical>,
++    dst_size: Size<i32, Physical>,
++    output_size: Size<i32, Physical>,
++    zoom: f64,
++) -> Rectangle<i32, Physical> {
++    let zoom = zoom.max(1.);
++    let src_w = ((dst_size.w as f64) / zoom).round().max(1.) as i32;
++    let src_h = ((dst_size.h as f64) / zoom).round().max(1.) as i32;
++    let max_x = (output_size.w - src_w).max(0);
++    let max_y = (output_size.h - src_h).max(0);
++    let src_x = (pointer_pos.x - src_w / 2).clamp(0, max_x);
++    let src_y = (pointer_pos.y - src_h / 2).clamp(0, max_y);
++    Rectangle::new((src_x, src_y).into(), (src_w, src_h).into())
++}
++
 +impl Element for MagnifierElement {
 +    fn id(&self) -> &Id {
 +        &self.id
@@ -830,14 +896,8 @@ index 00000000..2f8a5854
 +            // output) gives the requested zoom factor. Clamp so it never reads outside the
 +            // output (the cursor near an edge shifts the box instead of letting it go out of
 +            // bounds).
-+            let zoom = self.zoom.max(1.);
-+            let src_w = ((dst.size.w as f64) / zoom).round().max(1.) as i32;
-+            let src_h = ((dst.size.h as f64) / zoom).round().max(1.) as i32;
-+            let max_x = (output_rect.size.w - src_w).max(0);
-+            let max_y = (output_rect.size.h - src_h).max(0);
-+            let src_x = (self.pointer_pos.x - src_w / 2).clamp(0, max_x);
-+            let src_y = (self.pointer_pos.y - src_h / 2).clamp(0, max_y);
-+            let capture_rect = Rectangle::new((src_x, src_y).into(), (src_w, src_h).into());
++            let capture_rect =
++                magnifier_src_rect(self.pointer_pos, dst.size, output_rect.size, self.zoom);
 +            // Account for output transform/rotation the same way framebuffer_effect.rs does,
 +            // since these are raw framebuffer pixel coordinates for the GL blit below.
 +            let capture_rect = transform.transform_rect_in(capture_rect, &output_rect.size);
@@ -988,7 +1048,7 @@ index 00000000..2f8a5854
 +    }
 +}
 diff --git a/src/render_helpers/mod.rs b/src/render_helpers/mod.rs
-index ad0e0127..ca0a4043 100644
+index 4caf50e2..4f72a3df 100644
 --- a/src/render_helpers/mod.rs
 +++ b/src/render_helpers/mod.rs
 @@ -35,6 +35,7 @@ pub mod debug;
@@ -999,3 +1059,15 @@ index ad0e0127..ca0a4043 100644
  pub mod memory;
  pub mod offscreen;
  pub mod primary_gpu_texture;
+diff --git a/src/ui/hotkey_overlay.rs b/src/ui/hotkey_overlay.rs
+index b7cc82c1..68ec10f8 100644
+--- a/src/ui/hotkey_overlay.rs
++++ b/src/ui/hotkey_overlay.rs
+@@ -537,6 +537,7 @@ fn action_name(action: &Action) -> String {
+             String::from("Switch Focus Between Floating and Tiling")
+         }
+         Action::ToggleOverview => String::from("Open the Overview"),
++        Action::ToggleMagnifier => String::from("Toggle the Magnifier"),
+         Action::Screenshot(_, _, _) => String::from("Take a Screenshot"),
+         Action::Spawn(args) => format!(
+             "Spawn <span face='monospace' bgcolor='#000000'>{}</span>",
