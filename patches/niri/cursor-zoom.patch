@@ -337,7 +337,7 @@ index b46e2836..c0b3d970 100644
      ToggleWindowUrgent {
          /// Id of the window to toggle urgent.
 diff --git a/src/input/mod.rs b/src/input/mod.rs
-index f7660b68..ea5e96ed 100644
+index f7660b68..9d8352ff 100644
 --- a/src/input/mod.rs
 +++ b/src/input/mod.rs
 @@ -7,8 +7,8 @@ use calloop::timer::{TimeoutAction, Timer};
@@ -483,7 +483,7 @@ index f7660b68..ea5e96ed 100644
  
                      if let Some(down) = bind_down {
                          for _ in 0..ticks {
-@@ -4151,12 +4199,14 @@ impl State {
+@@ -4151,12 +4199,17 @@ impl State {
                          }
                      }
                  }
@@ -495,7 +495,10 @@ index f7660b68..ea5e96ed 100644
                  self.niri.vertical_finger_scroll_tracker.reset();
              }
 +
-+            if horizontal_amount == 0.0 && vertical_amount == 0.0 {
++            // Fully consumed by touchpad binds above; don't forward anything. Otherwise
++            // fall through even for zero-amount frames, so clients still get their
++            // axis_stop events below (browsers rely on them to end smooth scrolling).
++            if handle_finger_scroll {
 +                return;
 +            }
          }

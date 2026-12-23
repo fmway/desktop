@@ -25,7 +25,7 @@
   },
   "niri": {
     "url": "https://codeload.github.com/niri-wm/niri/tar.gz/refs/heads/main",
-    "hash": "sha256-mxEbvDM71YkPCQGufO6RPLfsL7vFPCm5AKk9u2aEMTM=",
+    "hash": "sha256-Wa4+ve8SIYgvjwkWizhZ7B68Cc9lyqrBnQV+hcZPfBY=",
     "mainUrl": "https://github.com/niri-wm/niri/archive/main.tar.gz",
     "type": "tarball"
   },

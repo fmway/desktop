@@ -37,7 +37,6 @@ in {
     (binds.append
       (plain "Mod+Slash"       (ipc "panel-toggle" "launcher"))
       (plain "Mod+P"           (ipc "panel-toggle" "control-center"))
-      (plain "Mod+Alt+S"       (ipc "settings-toggle"))
       (plain "Alt+Tab"         (ipc "window-switcher" "hold"))
       (plain "Mod+Alt+S"       (ipc "screenshot-fullscreen"))
       (plain "Mod+Shift+S"     (ipc "annotate"))
