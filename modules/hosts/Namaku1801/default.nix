@@ -59,6 +59,22 @@ in {
     provides.to-users.nixos = { config, pkgs, ... }:
     {
       nixpkgs.overlays = [
+        (self: super: {
+          libinput =
+            if (lib.versions.compareVersions super.libinput.version "1.33.0" > 0) then
+              super.libinput
+            else
+              super.libinput.overrideAttrs (o: rec {
+                version = "1.33.1";
+                src = self.fetchFromGitLab {
+                  domain = "gitlab.freedesktop.org";
+                  owner = "libinput";
+                  repo = "libinput";
+                  tag = version;
+                  hash = "sha256-LwAxnx+/nnWavsEXnmYxHkxHukm/wvupmS5enK2ShaA=";
+                };
+              });
+        })
         (self: super: import ../../../packages { inherit lib; pkgs = super; })
         (self: super: {
           niri = super.niri.overrideAttrs (o: {
