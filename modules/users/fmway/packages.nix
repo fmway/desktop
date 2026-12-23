@@ -19,7 +19,6 @@
 
       # development
       # wasmer
-      deno
     ];
   };
 }

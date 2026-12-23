@@ -5,7 +5,6 @@
       ({ from ? "xddxdd" }: {
         includes = [
           fmx.kernels.cachy.${from}
-          fmx.kernels.scx
         ];
        })
     ];

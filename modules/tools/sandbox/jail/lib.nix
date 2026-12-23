@@ -62,8 +62,6 @@
 
     package-manager = c.compose [
       (c.rw "~/.npm")
-      (c.rw "~/.deno")
-      (c.rw "~/.cache/deno")
       (c.rw "~/.cache/npm")
       (c.rw "~/.gradle")
       (c.rw "~/.cargo")

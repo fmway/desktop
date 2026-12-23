@@ -24,21 +24,7 @@
         auto_update = false;
         relative_line_numbers = true;
         # calls.mute_on_join = false;
-
-        # Only deno for ts / typescript 😏
-        languages = builtins.listToAttrs (map (name: {
-          inherit name;
-          value.language_servers = [
-            "deno"
-            "!typescript-language-server"
-            "!vtsls"
-            "!eslint"
-          ];
-          value.formatter = "language_server";
-        }) [ "TypeScript" "TSX" ]);
-
         lsp = {
-          deno.settings.deno.enable = true;
           rust-analyzer.initialization_options = {
             snippets = {
               "Arc::new" = {
@@ -97,7 +83,7 @@
         }
       ];
 
-      extensions = [ "nix" "deno" ];
+      extensions = [ "nix" ];
     };
   };
 }

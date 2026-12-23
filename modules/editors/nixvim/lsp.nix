@@ -65,10 +65,6 @@
       yamlls.cmd = ["yaml-language-server" "--stdio"];
       yamlls.rootMarkers = [ ".git" ];
       yamlls.filetypes = [ "yml" "yaml" "yaml.docker-compose" "yaml.gitlab" ];
-      denols.enable = true;
-      denols.cmd = ["deno" "lsp"];
-      denols.filetypes = [ "javascript" "javascriptreact" "javascript.jsx" "typescript" "typescriptreact" "typescript.tsx" ];
-      denols.rootMarkers = [ "deno.json" "deno.jsonc" ];
       ts_ls.cmd = ["typescript-language-server" "--stdio"];
       ts_ls.filetypes = [ "javascript" "javascriptreact" "javascript.jsx" "typescript" "typescriptreact" "typescript.tsx" ];
       ts_ls.rootMarkers = [ "package.json" ];
@@ -108,7 +104,7 @@
         package = null;
         cmd = [ "prisma-language-server" "--stdio" ];
         filetypes = [ "prisma" ];
-        rootMarkers = [ ".git" "package.json" "deno.json" "tsconfig.json" "deno.jsonc" ];
+        rootMarkers = [ ".git" "package.json" "tsconfig.json" ];
       };
     
       nil_ls = {

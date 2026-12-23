@@ -124,7 +124,6 @@ in {
       home = {
         sessionPath = map (x: "${config.home.homeDirectory}/${x}/bin") [
           ".local"
-          ".deno"
           ".bun"
         ];
 

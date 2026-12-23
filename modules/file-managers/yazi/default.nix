@@ -183,7 +183,6 @@ in {
           { on = [ "U" ]; run = "plugin restore -- --interactive"; desc = "Restore deleted files/folders (Interactive)"; }
         ];
 
-        plugins.restore = pkgs.yaziPlugins.restore;
         plugins.recycle-bin = pkgs.yaziPlugins.recycle-bin;
       };
 
